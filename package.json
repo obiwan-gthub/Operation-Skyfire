@@ -1,0 +1,15 @@
+{
+  "name": "g-force-neon-flight",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jeu de combat aérien 3D rétrowave dans le navigateur",
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "check": "node --check game_30g.js && node --check audio.js && node --check aircraft.js && node --check controls.js && node --check config.js",
+    "test": "node tests/browser.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

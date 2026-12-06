@@ -1,68 +1,90 @@
-# G-Force Flight Simulator
+# G-Force // Neon Flight
 
-A 3D aerial combat game that runs directly in the browser. Fly an aircraft, defend against enemy waves, and survive gunfire, collisions, and extreme accelerations.
+Jeu de combat aérien 3D solo, jouable dans un navigateur sur ordinateur et sur mobile. Le F-16 du joueur affronte des MiG-29 dans une arène rétrowave, avec missiles à guidage, tirs prédictifs, physiologie du pilote et vagues d'ennemis.
 
-## Play
+## Jouer
 
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://obiwan-gthub.github.io/Operation-Skyfire/" style="text-decoration: none;"><strong>PLAY</strong></a>
-    </td>
-  </tr>
-</table>
+[Lancer la version publiée](https://obiwan-gthub.github.io/Operation-Skyfire/)
 
-Open the HTML file in a modern browser, then click **DÉCOLLER**.
-
-The game loads [Three.js](https://threejs.org/) from a CDN, so an internet connection is required to display the 3D scene.
-
-## Controls
-
-| Action | Key |
-|---|---|
-| Pilot the aircraft | Mouse |
-| Fire a missile | Left click |
-| Increase throttle | `W` |
-| Reduce throttle / air brakes | `S` |
-| Afterburner | `Shift` |
-| Strafe right / left | `D` / `A` |
-| Move up / down | `Space` / `C` |
-| Anti-G straining maneuver | Hold `E` |
-| Release mouse control | `Esc` |
-
-Your browser will capture the mouse after starting the game. Click inside the game window again if mouse control is released.
-
-## Features
-
-- 3D flight controls using the keyboard and mouse.
-- Multiple enemy aircraft waves.
-- Lock-on target indicator.
-- Homing missiles.
-- Radar, score, and aircraft hull status.
-- Explosions, debris, smoke, particles, and sound effects.
-- G-force simulation, tunnel vision, redout, and G-LOC.
-
-## Run Locally
-
-Open `index.html` directly in a browser, or start a local server:
+En local, un serveur HTTP est nécessaire pour charger les modules JavaScript :
 
 ```bash
-python -m http.server 8000
+npm run serve
 ```
 
-Then visit:
+Puis ouvrir <http://localhost:8000>. Aucun build n'est requis. Three.js et les polices sont chargés depuis un CDN ; une connexion Internet est donc nécessaire au premier chargement.
 
-```text
-http://localhost:8000
+`flight.html` redirige vers la version actuelle. Le multijoueur est conservé dans le code historique mais son interface et son point d'entrée sont désactivés.
+
+## Difficultés
+
+| Mode | Ennemis | Comportement |
+|---|---:|---|
+| Facile | 3 à 8 avions | IA indulgente, projectiles lents, réparations entre les vagues |
+| Difficile | 6 à 14 avions | Interception, esquives et tirs prédictifs |
+| Hardcore | 26 à 40 avions | Escadrille massive, IA coordonnée, visée d'élite, aucune réparation entre les vagues |
+
+Le choix, le son et les records de chaque niveau sont sauvegardés localement.
+
+## Contrôles
+
+### Ordinateur
+
+| Action | Entrée |
+|---|---|
+| Tangage / roulis avec virage coordonné | Souris |
+| Tirer un missile | Clic gauche |
+| Gaz | `W` / `Z` et `S` |
+| Lacet | `A` / `Q` et `D` |
+| Tangage auxiliaire | `Espace` / `C` ou flèches haut/bas |
+| Postcombustion | `Maj` |
+| Contraction anti-G | `E` |
+| Pause | `P` |
+| Activer / couper le son | `M` |
+| Libérer la souris | `Échap` |
+
+Cliquer dans le canvas reprend la souris après `Échap`. Placer une cible dans le réticule pour la verrouiller avant de tirer.
+
+### Mobile et tablette
+
+- **Joystick gauche** : tangage et roulis.
+- **Joystick droit** : gaz et lacet.
+- **TIR**, **PC** et **ANTI-G** : missile, postcombustion et contraction anti-G.
+- Boutons dédiés pour la pause et le son.
+
+Les contrôles utilisent les Pointer Events multitactiles. L'affichage tient compte des encoches, du redimensionnement et des orientations portrait/paysage.
+
+## Fonctionnalités techniques
+
+- F-16C et MiG-29 procéduraux low poly, géométries fusionnées et partagées.
+- Ciel synthwave, soleil strié, grille néon, bloom, particules, débris et fumée.
+- Musique et effets sonores 100 % Web Audio, sans fichiers audio externes.
+- Simulation à pas fixe, vitesse/gaz, traînée induite, décrochage, limites de G et G-LOC.
+- Missiles avec interception, collisions continues contre les projectiles rapides.
+- IA avec rôles d'attaque, prédiction de trajectoire, esquive de missile, séparation et anticipation du relief.
+- Qualité adaptative, effets réduits sur mobile et limites de projectiles/particules.
+- Pause automatique en cas de perte de focus et records locaux.
+
+## Vérifications
+
+```bash
+npm install
+npm run check
+npm test
 ```
 
-## Deploy on GitHub Pages
+Les tests Chromium couvrent le démarrage des trois difficultés, le WebGL, la pause, le son, les joysticks multitactiles et les deux orientations. Ils utilisent `/snap/bin/chromium` par défaut ; définir `CHROMIUM_PATH` pour un autre exécutable. Les captures sont enregistrées dans `test-results/`.
 
-1. Add the HTML file and this `README.md` to a GitHub repository.
-2. Make sure the main HTML file is named `index.html`.
-3. Open **Settings → Pages** in the repository.
-4. Select **Deploy from a branch**.
-5. Choose the `main` branch and the `/ (root)` folder.
-6. Click **Save**.
+## Structure
 
-The public game URL will appear in the GitHub Pages section. Deployment may take a few minutes.
+- `index.html` : interface, HUD et styles responsives.
+- `game_30g.js` : boucle, rendu, vol, combat, IA et effets.
+- `aircraft.js` : modèles d'avions optimisés.
+- `audio.js` : moteur audio et musique procédurale.
+- `controls.js` : joysticks virtuels multitactiles.
+- `config.js` : difficultés et préférences.
+- `tests/browser.mjs` : tests navigateur de fumée.
+
+## Déploiement sur GitHub Pages
+
+Déployer le contenu statique de la branche depuis la racine. Conserver `index.html` à la racine ainsi que tous les fichiers `.js` ; aucune étape de compilation n'est nécessaire.
