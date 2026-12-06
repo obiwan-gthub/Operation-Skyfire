@@ -97,6 +97,13 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await phone.locator('[data-difficulty="easy"]').tap();
   await phone.locator("#start").tap();
+  // En portrait, le jeu demande de tourner l'appareil et se met en pause.
+  await phone.locator("#rotateHint").waitFor({ state: "visible" });
+  assert.equal(await phone.locator("#mobileControls").isVisible(), false);
+  assert.equal(await phone.locator("#pauseScreen").isVisible(), false);
+  await phone.screenshot({ path: path.join(output, "mobile-portrait.png") });
+  await phone.setViewportSize({ width: 844, height: 390 });
+  await phone.locator("#rotateHint").waitFor({ state: "hidden" });
   await phone.locator("#mobileControls").waitFor({ state: "visible" });
   await phone.waitForTimeout(500);
   assert.match(await phone.locator("#enemies").innerText(), /3$/);
@@ -116,13 +123,16 @@ try {
   assert.notEqual(after, before);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await phone.locator("#fireTouch").tap();
-  await phone.screenshot({ path: path.join(output, "mobile-portrait.png") });
-  await phone.setViewportSize({ width: 844, height: 390 });
-  await phone.waitForTimeout(300);
   const fireBox = await phone.locator("#fireTouch").boundingBox();
   assert.ok(fireBox.x >= 0 && fireBox.x + fireBox.width <= 844);
   assert.ok(fireBox.y >= 0 && fireBox.y + fireBox.height <= 390);
   await phone.screenshot({ path: path.join(output, "mobile-landscape.png") });
+  // Retour en portrait : l'écran de rotation revient et la partie se met en pause.
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.locator("#rotateHint").waitFor({ state: "visible" });
+  assert.equal(await phone.locator("#mobileControls").isVisible(), false);
+  await phone.setViewportSize({ width: 844, height: 390 });
+  await phone.locator("#rotateHint").waitFor({ state: "hidden" });
   await phone.locator("#pauseTouch").tap();
   assert.equal(await phone.locator("#pauseScreen").isVisible(), true);
   await mobile.close();

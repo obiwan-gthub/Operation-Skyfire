@@ -52,14 +52,14 @@ Cliquer dans le canvas reprend la souris après `Échap`. Placer une cible dans 
 - **TIR**, **PC** et **ANTI-G** : missile, postcombustion et contraction anti-G.
 - Boutons dédiés pour la pause et le son.
 
-Les contrôles utilisent les Pointer Events multitactiles. L'affichage tient compte des encoches, du redimensionnement et des orientations portrait/paysage.
+Le jeu se joue en **mode paysage** sur téléphone : l'orientation est verrouillée quand le navigateur l'autorise, et un écran de rotation s'affiche tant que l'appareil est en portrait. Les contrôles utilisent les Pointer Events multitactiles et l'affichage tient compte des encoches et du redimensionnement.
 
 ## Fonctionnalités techniques
 
 - F-16C et MiG-29 procéduraux low poly, géométries fusionnées et partagées.
 - Ciel synthwave, soleil strié, grille néon, bloom, particules, débris et fumée.
 - Musique et effets sonores 100 % Web Audio, sans fichiers audio externes.
-- Simulation à pas fixe, vitesse/gaz, traînée induite, décrochage, limites de G et G-LOC.
+- Modèle de vol arcade à pas fixe : virages très assistés, roulis rapide, G-LOC indulgent et perte de vitesse réduite en virage.
 - Missiles avec interception, collisions continues contre les projectiles rapides.
 - IA avec rôles d'attaque, prédiction de trajectoire, esquive de missile, séparation et anticipation du relief.
 - Qualité adaptative, effets réduits sur mobile et limites de projectiles/particules.
@@ -73,7 +73,7 @@ npm run check
 npm test
 ```
 
-Les tests Chromium couvrent le démarrage des trois difficultés, le WebGL, la pause, le son, les joysticks multitactiles et les deux orientations. Ils utilisent `/snap/bin/chromium` par défaut ; définir `CHROMIUM_PATH` pour un autre exécutable. Les captures sont enregistrées dans `test-results/`.
+Les tests Chromium couvrent le démarrage des trois difficultés, le WebGL, la pause, le son, les joysticks multitactiles et le passage portrait → paysage sur téléphone. Ils utilisent `/snap/bin/chromium` par défaut ; définir `CHROMIUM_PATH` pour un autre exécutable. Les captures sont enregistrées dans `test-results/`.
 
 ## Structure
 

@@ -165,6 +165,32 @@
   #boostTouch { left: calc(var(--safe-left) + 106px); bottom: calc(var(--safe-bottom) + 138px); }
   #strainTouch { left: calc(var(--safe-left) + 32px); bottom: calc(var(--safe-bottom) + 148px); width: 54px; height: 54px; color: var(--cyan); border-color: var(--cyan); }
 
+  /* Mode paysage sur téléphone : écran de rotation tant que l'appareil est en portrait. */
+  #rotateHint {
+    position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 24px;
+    text-align: center; background: radial-gradient(circle at 50% 60%, #1a0433, #070014 72%);
+  }
+  #rotateHint .phone-rotate {
+    width: 52px; height: 88px; border: 2px solid var(--cyan); border-radius: 10px;
+    box-shadow: 0 0 22px rgba(35,230,255,.45), inset 0 0 14px rgba(35,230,255,.16);
+    animation: rotate-phone 1.9s ease-in-out infinite;
+  }
+  #rotateHint strong {
+    color: var(--cyan); font: 700 20px/1.2 "Orbitron",sans-serif;
+    letter-spacing: .18em; text-shadow: 0 0 14px var(--cyan);
+  }
+  #rotateHint p { max-width: 340px; margin: 0; color: #bba8d9; font-size: 13px; line-height: 1.6; }
+  #portraitOk {
+    margin-top: 6px; padding: 10px 18px; color: var(--cyan); background: transparent;
+    border: 1px solid rgba(35,230,255,.55); font: 700 11px "Orbitron",sans-serif;
+    letter-spacing: .12em; cursor: pointer;
+  }
+  @keyframes rotate-phone {
+    0%, 18% { transform: rotate(0deg); }
+    55%, 100% { transform: rotate(90deg); }
+  }
+
   @media (pointer: coarse) { .desktop-help { display: none; } .mobile-help { display: block; } }
   @media (max-width: 640px), (pointer: coarse) {
     #gHud {
@@ -206,6 +232,20 @@
     #boostTouch { bottom: calc(var(--safe-bottom) + 162px); }
     #strainTouch { bottom: calc(var(--safe-bottom) + 174px); }
   }
+  /* Paysage téléphone : HUD compact et commandes dégagées pour tourner à l'aise. */
+  @media (orientation: landscape) and (pointer: coarse) {
+    #hud { gap: 1px 10px; padding: 6px 9px; }
+    #hud div { font-size: 10px; }
+    #difficultyHud { font-size: 8px !important; }
+    #gHud { top: calc(var(--safe-top) + 54px) !important; width: 132px !important; }
+    #gHud #g-val { font-size: 22px !important; }
+    #radar { top: calc(var(--safe-top) + 54px) !important; width: 92px !important; height: 92px !important; }
+    .stick { width: 106px; height: 106px; }
+    .stick-label { bottom: 5px; font-size: 9px; }
+    #fireTouch { bottom: calc(var(--safe-bottom) + 96px); right: calc(var(--safe-right) + 88px); width: 70px; height: 70px; }
+    #boostTouch { left: calc(var(--safe-left) + 96px); bottom: calc(var(--safe-bottom) + 100px); }
+    #strainTouch { left: calc(var(--safe-left) + 30px); bottom: calc(var(--safe-bottom) + 108px); }
+  }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 <script type="importmap">
@@ -243,7 +283,7 @@
       <button class="difficulty" data-difficulty="hardcore" aria-pressed="false"><strong>Hardcore</strong><span>IA d'élite, sans merci<br>26 à 40 chasseurs<br>Aucune réparation</span></button>
     </div>
     <p class="desktop-help"><b>Souris</b> piloter · <b>Clic</b> missile · <b>W/S</b> gaz · <b>A/D</b> lacet · <b>Maj</b> postcombustion · <b>E</b> anti-G<br><b>P</b> pause · <b>M</b> son · <b>Échap</b> libérer la souris</p>
-    <p class="mobile-help"><b>Stick gauche</b> piloter · <b>stick droit</b> gaz / lacet · <b>Tir</b> missile<br>Les boutons <b>PC</b> et <b>Anti-G</b> activent la postcombustion et la contraction.</p>
+    <p class="mobile-help"><b>Stick gauche</b> piloter · <b>stick droit</b> gaz / lacet · <b>Tir</b> missile<br>Les boutons <b>PC</b> et <b>Anti-G</b> activent la postcombustion et la contraction.<br>Mode paysage recommandé : tourne ton téléphone à l'horizontale.</p>
     <button id="start" class="primary">Décoller</button>
     <p class="hint">Verrouille une cible dans le réticule avant de tirer · Détruire un char restaure la coque · <span id="record">Record 0</span></p>
     <div class="room-row" hidden aria-hidden="true">
@@ -269,6 +309,13 @@
   <button id="fireTouch" class="touch-button">TIR</button>
   <button id="boostTouch" class="touch-button">PC</button>
   <button id="strainTouch" class="touch-button">ANTI-G</button>
+</div>
+
+<div id="rotateHint" hidden role="alertdialog" aria-labelledby="rotateTitle">
+  <div class="phone-rotate" aria-hidden="true"></div>
+  <strong id="rotateTitle">MODE PAYSAGE</strong>
+  <p>Tourne ton téléphone à l'horizontale pour piloter avec toute la largeur de l'écran.</p>
+  <button id="portraitOk">Jouer en portrait</button>
 </div>
 <script type="module" src="game_30g.js"></script>
 </body>

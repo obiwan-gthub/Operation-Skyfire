@@ -26,13 +26,18 @@ const NEON_YELLOW = 0xffe66d;
 const SUN_DIR = new THREE.Vector3(-0.42, 0.22, -0.9).normalize();
 const LIGHT_DIR = new THREE.Vector3(-0.48, 0.62, -0.62).normalize();
 
-// --- Paramètres du modèle de G ---
-const G0 = 9.81;       // m/s²
-const UNIT = 4;        // 1 unité de monde = 4 m
-const G_LIMIT = 9.5;   // enveloppe réaliste d'un chasseur avec assistance de vol
-const G_NEG = -3;
-const G_TOL = 7.2;
-const G_STRAIN = 2;
+// --- Modèle de vol arcade : virages très assistés ---
+const G0 = 9.81;         // m/s²
+const UNIT = 4;          // 1 unité de monde = 4 m
+const G_LIMIT = 16;      // enveloppe volontairement généreuse pour tourner fort
+const G_NEG = -4;
+const G_TOL = 14;        // tolérance du pilote : les virages serrés restent jouables
+const G_STRAIN = 3;
+const TURN_ASSIST = 3;   // conversion du roulis en taux de virage
+const MAX_BANK = 1.38;   // inclinaison maximale (~79°)
+const ROLL_RESPONSE = 10;
+const PITCH_AUTHORITY = 1.15;
+const RUDDER_AUTHORITY = 0.55;
 
 // --- Paramètres des missiles ---
 const MISSILE_G_LIMIT = 22;
@@ -63,6 +68,8 @@ let difficultyId = preferences.difficulty;
 let difficulty = DIFFICULTIES[difficultyId];
 let throttle = 0.68;
 let paused = false;
+let pausedByOrientation = false;
+let allowPortrait = false;
 let gameOver = false;
 let elapsed = 0;
 let accumulator = 0;
@@ -134,6 +141,7 @@ const toastEl = document.querySelector("#toast");
 const soundBtn = document.querySelector("#soundBtn");
 const pauseBtn = document.querySelector("#pauseTouch");
 const pauseScreen = document.querySelector("#pauseScreen");
+const rotateHint = document.querySelector("#rotateHint");
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, powerPreference: "high-performance" });
 renderer.setPixelRatio(qualityScale);
@@ -292,9 +300,54 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight);
   composer.setPixelRatio(qualityScale);
   composer.setSize(innerWidth, innerHeight);
+  syncOrientation();
 }
 addEventListener("resize", resize);
 window.visualViewport?.addEventListener("resize", resize);
+addEventListener("orientationchange", syncOrientation);
+screen.orientation?.addEventListener?.("change", syncOrientation);
+
+// Sur téléphone, le jeu se joue en paysage : on verrouille l'orientation si possible
+// et on affiche un écran de rotation tant que l'appareil est en portrait.
+function syncOrientation() {
+  const blocked = touch.touch && running && !gameOver && !allowPortrait && innerHeight > innerWidth;
+  rotateHint.hidden = !blocked;
+  document.body.classList.toggle("portrait-blocked", blocked);
+  if (blocked && !paused) {
+    paused = true;
+    pausedByOrientation = true;
+    pauseScreen.hidden = true;
+    pauseBtn.hidden = true;
+    touch.setActive(false);
+    keys.clear();
+    audio.setEngine({ active: false });
+  } else if (!blocked && paused && pausedByOrientation) {
+    paused = false;
+    pausedByOrientation = false;
+    pauseScreen.hidden = true;
+    pauseBtn.hidden = false;
+    touch.setActive(true);
+    last = performance.now();
+    accumulator = 0;
+  }
+}
+
+async function enterMobileLandscape() {
+  if (!touch.touch) return;
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
+    }
+  } catch {
+    // iOS et certains navigateurs refusent le plein écran : l'écran de rotation suffit.
+  }
+  try {
+    await screen.orientation?.lock?.("landscape");
+  } catch {
+    // Le verrouillage d'orientation n'est pas disponible partout.
+  }
+  syncOrientation();
+}
 
 addEventListener("keydown", (event) => {
   if (["Space", "ArrowUp", "ArrowDown"].includes(event.code) && running) event.preventDefault();
@@ -321,8 +374,8 @@ canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
 document.addEventListener("mousemove", (event) => {
   if (document.pointerLockElement !== canvas || gloc > 0 || paused) return;
-  mouseRoll = clamp(mouseRoll + event.movementX * 0.012, -1, 1);
-  mousePitch = clamp(mousePitch - event.movementY * 0.01, -1, 1);
+  mouseRoll = clamp(mouseRoll + event.movementX * 0.018, -1, 1);
+  mousePitch = clamp(mousePitch - event.movementY * 0.014, -1, 1);
   mouseActiveT = 0.22;
 });
 
@@ -342,6 +395,10 @@ for (const button of document.querySelectorAll("[data-difficulty]")) {
 }
 soundBtn.addEventListener("click", async () => { await audio.unlock(); toggleSound(); });
 startBtn.addEventListener("click", startGame);
+document.querySelector("#portraitOk").addEventListener("click", () => {
+  allowPortrait = true;
+  syncOrientation();
+});
 document.querySelector("#resume").addEventListener("click", togglePause);
 document.querySelector("#restart").addEventListener("click", () => location.reload());
 document.querySelector("#menu").addEventListener("click", () => location.reload());
@@ -359,6 +416,7 @@ async function startGame() {
   elapsed = 0;
   accumulator = 0;
   paused = false;
+  allowPortrait = false;
   running = true;
   overlay.hidden = true;
   pauseScreen.hidden = true;
@@ -369,12 +427,18 @@ async function startGame() {
   difficultyHud.textContent = `${difficulty.label} // F-16C`;
   spawnWave();
   last = performance.now();
-  if (!touch.touch) canvas.requestPointerLock?.();
+  if (touch.touch) {
+    enterMobileLandscape();
+    syncOrientation();
+  } else {
+    canvas.requestPointerLock?.();
+  }
 }
 
 function togglePause() {
   if (!running || gameOver) return;
   paused = !paused;
+  pausedByOrientation = false;
   pauseScreen.hidden = !paused;
   touch.setActive(!paused);
   pauseBtn.hidden = paused;
@@ -506,7 +570,7 @@ function flyPlayer(dt) {
   throttle = clamp(throttle, 0.12, 1);
   const boosting = !out && throttle > 0.45 && (touch.boost || keys.has("ShiftLeft") || keys.has("ShiftRight"));
   const boost = boosting ? 1.55 : 1;
-  const inducedDrag = 1 - clamp((Math.abs(gLoad) - 1) * 0.025, 0, 0.32);
+  const inducedDrag = 1 - clamp((Math.abs(gLoad) - 1) * 0.012, 0, 0.18);
   const targetSpeed = 59 * throttle * boost * inducedDrag;
   speed = damp(speed, targetSpeed, boosting ? 1.5 : 0.85, dt);
   speed = clamp(speed, 17, 76);
@@ -526,11 +590,11 @@ function flyPlayer(dt) {
   const V = Math.max(speed, 12) * UNIT;
   const wMax = (Math.sqrt(G_LIMIT * G_LIMIT - 1) * G0) / V;
   const wDown = ((1 - G_NEG) * G0) / V;
-  const bankTarget = -rollInput * 1.16;
-  roll = damp(roll, bankTarget, 7, dt);
-  let wy = out ? 0 : Math.tan(roll) * G0 / V * 1.35 + rudder * wMax * 0.32;
-  let wp = out ? -0.08 : pitchInput * wMax * 0.9;
-  if (speed < 22) wp -= (22 - speed) * 0.018; // décrochage : le nez s'abaisse
+  const bankTarget = -rollInput * MAX_BANK;
+  roll = damp(roll, bankTarget, ROLL_RESPONSE, dt);
+  // Le roulis suffit à faire virer l'avion, sans avoir à coordonner parfaitement les commandes.
+  let wy = out ? 0 : Math.tan(roll) * G0 / V * TURN_ASSIST + rudder * wMax * RUDDER_AUTHORITY;
+  let wp = out ? -0.08 : pitchInput * wMax * PITCH_AUTHORITY;
   wp = clamp(wp, -wDown, wMax);
   const magnitude = Math.hypot(wy, wp);
   if (magnitude > wMax) { wy *= wMax / magnitude; wp *= wMax / magnitude; }
@@ -543,7 +607,6 @@ function flyPlayer(dt) {
 
   forward.set(0, 0, -1).applyQuaternion(player.quaternion);
   tmp.copy(forward).multiplyScalar(speed);
-  if (speed < 22) tmp.y -= (22 - speed) * 1.8;
   playerVelocity.lerp(tmp, 1 - Math.exp(-4.2 * dt));
   player.position.addScaledVector(playerVelocity, dt);
   player.position.x = clamp(player.position.x, -ARENA + 8, ARENA - 8);
@@ -588,21 +651,21 @@ function updatePhysio(dt) {
     blood = 0.1;
     if (gloc <= 0) blood = 0.5;
   } else {
-    if (gLoad > tol) blood -= (gLoad - tol) * 0.2 * dt;
-    else blood += 0.3 * dt;
+    if (gLoad > tol) blood -= (gLoad - tol) * 0.12 * dt;
+    else blood += 0.4 * dt;
     blood = clamp(blood, 0, 1);
     if (blood <= 0.12) {
-      gloc = 2.5;
+      gloc = 1.8;
       audio.blip(60, 0.4);
     }
   }
 
   redout = damp(redout, clamp((-0.5 - gLoad) / 2.5, 0, 1), 3, dt);
   if (redout > 0.7) {
-    dmgAcc += 6 * dt;
+    dmgAcc += 4 * dt;
     if (dmgAcc >= 4) {
       dmgAcc = 0;
-      hurt(4);
+      hurt(3);
     }
   }
 }
@@ -619,7 +682,7 @@ function updateGfx() {
   redDiv.style.background = `rgba(190,10,10,${redout * 0.75})`;
 
   gValEl.textContent = `${gLoad.toFixed(1)} G`;
-  gValEl.style.color = gLoad > 8.5 ? "#ff2bd6" : gLoad > 7.2 ? "#ffe66d" : gLoad < -2 ? "#ff7aa8" : "#23e6ff";
+  gValEl.style.color = gLoad > 14 ? "#ff2bd6" : gLoad > 11 ? "#ffe66d" : gLoad < -2 ? "#ff7aa8" : "#23e6ff";
   gStateEl.textContent = gloc > 0 ? "G-LOC" : gLoad < -3 ? "G NÉGATIFS" : vis > 0.2 ? "VISION RÉDUITE" : "";
   gBloodEl.style.width = `${blood * 100}%`;
   gStrainEl.style.width = `${strainE * 100}%`;
@@ -854,9 +917,9 @@ function updateLock() {
 function updateCamera(dt) {
   const back = tmp.set(0, 2.4, 8).applyQuaternion(player.quaternion);
   camDesired.copy(player.position).add(back);
-  camera.position.lerp(camDesired, 1 - Math.exp(-6 * dt));
+  camera.position.lerp(camDesired, 1 - Math.exp(-8 * dt));
   // tremblements à fort facteur de charge (plafonnés)
-  const shake = Math.min(0.4, Math.max(0, Math.abs(gLoad) - 5.5) * 0.03) + camKick;
+  const shake = Math.min(0.4, Math.max(0, Math.abs(gLoad) - 9) * 0.03) + camKick;
   camKick *= Math.exp(-5 * dt);
   if (shake > 0) {
     camera.position.x += (Math.random() - 0.5) * shake;
@@ -964,6 +1027,8 @@ function hurt(amount) {
   }
   running = false;
   gameOver = true;
+  pausedByOrientation = false;
+  syncOrientation();
   document.exitPointerLock?.();
   overlay.hidden = false;
   hud.hidden = true;
